@@ -19,4 +19,5 @@ All notable changes to this project will be documented in this file.
 
 ### Chores
 
+- **release:** 1.0.0 ([68af721](git@github.com-personal:TimeZHero/laravel-enhanced-enums/commit/68af72135365074f9794ec54927050a21dd7da54))
 - add Pint configuration and GitHub Actions workflow for linting ([d2b6784](git@github.com-personal:TimeZHero/laravel-enhanced-enums/commit/d2b6784881526b485209e234d98b06aa186b99f7))
