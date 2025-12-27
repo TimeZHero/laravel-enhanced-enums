@@ -1,6 +1,6 @@
 # Laravel Enhanced Enums
 
-[![Tests](https://github.com/timezhero/enhanced-enums/actions/workflows/tests.yml/badge.svg)](https://github.com/timezhero/enhanced-enums/actions/workflows/tests.yml)
+[![Tests](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/tests.yml/badge.svg)](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/tests.yml) [![Lint](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/lint.yml/badge.svg)](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/lint.yml)
 
 A powerful trait and attribute-based toolkit for supercharging PHP backed enums in Laravel applications.
 
