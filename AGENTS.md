@@ -1,0 +1,6 @@
+- `wrap()` and `is()` match raw values by identical string form, never `tryFrom()` or `==`: `tryFrom()` throws on a non-numeric string for an int-backed enum, and both coerce numeric strings (`'1e1'` equals `'10'`).
+- Enums cannot hold static properties, so per-enum memoization uses a `static` variable inside the trait method.
+- Pure enums are supported: every method reads a case through `enum_value()`, which returns the name when there is no backing value. Never read `->value` directly in the trait.
+- `getLabel()` checks `is_string()` on the `__()` result because a value containing a dot, or one equal to a translation file name, resolves to a whole group array.
+- `isIn()` must stay a lazy `foreach`: materializing the haystack hangs on unbounded generators.
+- There is no CI: run `composer lint-check` and `composer test-coverage` (fails below 100% coverage) before every commit.

@@ -1,13 +1,11 @@
 # Laravel Enhanced Enums
 
-[![Tests](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/tests.yml/badge.svg)](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/tests.yml) [![Lint](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/lint.yml/badge.svg)](https://github.com/TimeZHero/laravel-enhanced-enums/actions/workflows/lint.yml)
-
-A powerful trait and attribute-based toolkit for supercharging PHP backed enums in Laravel applications.
+A trait and two attributes that add labels, select lists, safe conversion and comparisons to PHP enums in Laravel applications.
 
 ## Requirements
 
 - PHP 8.5+
-- Laravel 12.0+
+- Laravel 13.0+
 
 ## Installation
 
@@ -19,7 +17,7 @@ composer require timezhero/enhanced-enums
 
 ## Usage
 
-Add the `Enhancement` trait to any backed enum to unlock powerful utilities:
+Add the `Enhancement` trait to any enum:
 
 ```php
 <?php
@@ -112,30 +110,30 @@ OrderStatus::collect(); // Returns StatusCollection instance
 
 Get a translated label for the enum case. Supports two translation strategies.
 
-**Key-Based Strategy (Default)**
+**Keys strategy (default)**
 
 Translations are looked up at `enums.{snake_case_class}.{value}`:
 
 ```php
-// In resources/lang/en/enums.php
+// In lang/en/enums.php
 return [
     'order_status' => [
         'pending' => 'Awaiting Confirmation',
         'processing' => 'Being Processed',
-        'shipped' => 'On Its Way',
-        'delivered' => 'Delivered',
-        'cancelled' => 'Cancelled',
     ],
 ];
 ```
 
 ```php
 OrderStatus::Pending->getLabel(); // "Awaiting Confirmation"
+OrderStatus::Shipped->getLabel(); // "Shipped" (no translation: the case name, headlined)
 ```
 
-**JSON Strategy**
+A case with no translation falls back to its headlined name (`InReview` becomes "In Review"), so the trait works without any translation file.
 
-Use the `#[TranslationStrategy]` attribute to switch to JSON translations:
+**JSON strategy**
+
+Use the `#[TranslationStrategy]` attribute to translate the value itself through the JSON translation files:
 
 ```php
 <?php
@@ -144,8 +142,9 @@ namespace App\Enums;
 
 use TimeZHero\EnhancedEnums\Enums\Attributes\TranslationStrategy;
 use TimeZHero\EnhancedEnums\Enums\Traits\Enhancement;
+use TimeZHero\EnhancedEnums\Enums\Translation;
 
-#[TranslationStrategy('json')]
+#[TranslationStrategy(Translation::Json)]
 enum PaymentMethod: string
 {
     use Enhancement;
@@ -157,7 +156,7 @@ enum PaymentMethod: string
 ```
 
 ```php
-// In resources/lang/it.json
+// In lang/it.json
 {
     "Credit Card": "Carta di Credito",
     "Bank Transfer": "Bonifico Bancario"
@@ -166,16 +165,19 @@ enum PaymentMethod: string
 
 ```php
 PaymentMethod::CreditCard->getLabel(); // "Carta di Credito" (when locale is 'it')
+PaymentMethod::PayPal->getLabel();     // "PayPal" (no translation: the value itself)
 ```
 
 #### `toSelectList()`
 
-Generate key-value pairs perfect for HTML dropdowns and form selects:
+Get labels keyed by value, in declaration order, for dropdowns and form selects:
 
 ```php
 OrderStatus::toSelectList();
-// Collection: ['pending' => 'Pending', 'processing' => 'Processing', ...]
+// Collection: ['pending' => 'Awaiting Confirmation', 'processing' => 'Being Processed', 'shipped' => 'Shipped', ...]
 ```
+
+The result is a plain `Collection`, so reorder it with `->sort()` or `->sortKeys()` when needed.
 
 #### `wrap()`
 
@@ -188,9 +190,11 @@ OrderStatus::wrap('invalid');              // null
 OrderStatus::wrap(null);                   // null
 ```
 
+A raw value matches a case when their string forms are identical: `3` and `'3'` are interchangeable, while `'3.0'`, `' 3'` and `'03'` match nothing. An int-backed enum given a non-numeric string returns `null` rather than throwing.
+
 #### `is()`
 
-Check equality with another enum case or raw value:
+Check equality with another enum case or raw value (raw values are matched as in [`wrap()`](#wrap)):
 
 ```php
 $status = OrderStatus::Pending;
@@ -233,22 +237,32 @@ $status->isNotIn(['shipped', 'delivered']);                         // true
 $status->isNotIn([OrderStatus::Pending, OrderStatus::Processing]);  // false
 ```
 
-## Testing
+### Pure enums
 
-```bash
-composer test
+The trait also works on enums without a backing type. The case name stands in wherever a value is needed:
+
+```php
+enum Stage
+{
+    use Enhancement;
+
+    case Draft;
+    case InReview;
+}
+
+Stage::values();               // ['Draft', 'InReview']
+Stage::wrap('InReview');       // Stage::InReview
+Stage::Draft->is('Draft');     // true
+Stage::InReview->getLabel();   // __('enums.stage.InReview'), or "In Review"
 ```
 
-## Code Style
-
-This package uses [Laravel Pint](https://laravel.com/docs/pint) for code styling.
+## Development
 
 ```bash
-# Fix code style
-composer lint
-
-# Check code style without fixing
-composer lint-check
+composer test           # run the tests
+composer test-coverage  # run the tests and require 100% coverage
+composer lint           # fix code style with Laravel Pint
+composer lint-check     # check code style without fixing
 ```
 
 ## License
