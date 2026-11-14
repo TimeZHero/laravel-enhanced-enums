@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0](https://github.com/TimeZHero/laravel-enhanced-enums/compare/v1.0.0...v2.0.0) (2026-11-14)
+
+### ⚠ BREAKING CHANGES
+
+- Laravel 13 is required; Laravel 12 is no longer supported.
+- `#[TranslationStrategy]` takes a `Translation` enum case (`Translation::Keys`, `Translation::Json`) instead of a string, and the `TranslationStrategy::KEYS` / `JSON` constants are gone.
+- `toSelectList()` keeps declaration order instead of sorting by value, and always returns a base `Collection`.
+- `getLabel()` returns the headlined case name, not the translation key, when a case has no translation.
+- `wrap()` and `is()` match raw values by identical string form: `'1.0'`, `' 1'` and `'01'` no longer match an integer case `1`.
+
+### Features
+
+- support pure enums, with the case name standing in for the value ([f0f64e7](https://github.com/TimeZHero/laravel-enhanced-enums/commit/f0f64e71e80e2fdf39f18f39ed70d4285942caf3))
+- fall back to the headlined case name when a translation is missing ([f0f64e7](https://github.com/TimeZHero/laravel-enhanced-enums/commit/f0f64e71e80e2fdf39f18f39ed70d4285942caf3))
+- add the `Translation` enum for `#[TranslationStrategy]` ([f0f64e7](https://github.com/TimeZHero/laravel-enhanced-enums/commit/f0f64e71e80e2fdf39f18f39ed70d4285942caf3))
+
+### Bug Fixes
+
+- `wrap()` returns `null` instead of throwing a `TypeError` for a non-numeric string on an int-backed enum ([f0f64e7](https://github.com/TimeZHero/laravel-enhanced-enums/commit/f0f64e71e80e2fdf39f18f39ed70d4285942caf3))
+- `is()` no longer treats numeric-looking strings such as `'1e1'` and `'10'` as equal ([f0f64e7](https://github.com/TimeZHero/laravel-enhanced-enums/commit/f0f64e71e80e2fdf39f18f39ed70d4285942caf3))
+
+### Documentation
+
+- document the 2.0 behaviour and add AGENTS.md ([a4ae6f8](https://github.com/TimeZHero/laravel-enhanced-enums/commit/a4ae6f85a5822d543f578174d7028b326c277878))
+
+### Build System
+
+- require Laravel 13 and bump dev dependencies to their latest majors ([ac31456](https://github.com/TimeZHero/laravel-enhanced-enums/commit/ac31456cded78db3b2a89bf7a9cc89fda071dca2))
+
+### Continuous Integration
+
+- remove the GitHub workflows ([f693bb7](https://github.com/TimeZHero/laravel-enhanced-enums/commit/f693bb7a2d8d0ade8bf833ace072a4bf9ccf6bce))
+
 ## [1.0.0](git@github.com-personal:TimeZHero/laravel-enhanced-enums/releases/tag/v1.0.0) (2025-12-27)
 
 ### Features
