@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'string_backed_enum' => [
         'active' => 'Active',
@@ -18,16 +20,19 @@ return [
         1 => 'One',
         2 => 'Two',
     ],
-    'enum_with_keys_translation' => [
-        'active' => 'Translated Active',
-        'inactive' => 'Translated Inactive',
-    ],
     'enum_with_custom_collection' => [
         'active' => 'Active',
         'inactive' => 'Inactive',
         'pending' => 'Pending',
     ],
-    'single_case_enum' => [
-        'only' => 'The Only One',
+    'pure_enum' => [
+        'Draft' => 'Draft Document',
+    ],
+    'special_character_enum' => [
+        'has' => [
+            'dot' => [
+                'nested' => 'Not a label',
+            ],
+        ],
     ],
 ];

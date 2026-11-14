@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace TimeZHero\EnhancedEnums\Tests\Fixtures;
 
 use TimeZHero\EnhancedEnums\Enums\Traits\Enhancement;

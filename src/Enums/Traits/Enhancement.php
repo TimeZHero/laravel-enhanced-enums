@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace TimeZHero\EnhancedEnums\Enums\Traits;
 
 use Illuminate\Support\Collection;
@@ -7,149 +9,125 @@ use Illuminate\Support\Str;
 use ReflectionEnum;
 use TimeZHero\EnhancedEnums\Enums\Attributes\CollectedBy;
 use TimeZHero\EnhancedEnums\Enums\Attributes\TranslationStrategy;
+use TimeZHero\EnhancedEnums\Enums\Translation;
+
+use function Illuminate\Support\enum_value;
 
 /**
- * Enhanced functionality for PHP backed enums.
+ * Works on backed and pure enums. A pure enum has no backing value, so its
+ * case name stands in wherever a value is needed.
  *
- * This trait provides utility methods for working with enums, including
- * value extraction, comparison operations, and collection support.
- *
- * @mixin \BackedEnum
+ * @mixin \UnitEnum
  */
 trait Enhancement
 {
     /**
-     * Get all backing values of the enum cases.
-     *
-     * @return array<int, string|int>
+     * @return list<string|int>
      */
     public static function values(): array
     {
-        return array_column(self::cases(), 'value');
+        return array_map(enum_value(...), static::cases());
     }
 
     /**
-     * Get all names of the enum cases.
-     *
-     * @return array<int, string>
+     * @return list<string>
      */
     public static function names(): array
     {
-        return array_column(self::cases(), 'name');
+        return array_column(static::cases(), 'name');
     }
 
     /**
-     * Get the human-readable label for this enum case.
+     * Uses the collection class given by #[CollectedBy], if any.
      *
-     * Uses the #[TranslationStrategy] attribute to determine translation method:
-     * - 'keys' (default): Looks for enums.{snake_case_class}.{value}
-     * - 'json': Uses JSON translations directly with __($this->value)
-     *
-     * Falls back to the backing value if no translation exists.
-     *
-     * Override this method in your enum to provide custom labels.
-     *
-     * @return string The display label for this enum case
+     * @return Collection<int, static>
      */
-    public function getLabel(): string
+    public static function collect(): Collection
     {
-        $strategy = static::resolveTranslationStrategy();
-        $value = (string) $this->value;
+        $collectionClass = static::resolveAttribute(CollectedBy::class)?->collectionClass ?? Collection::class;
 
-        if ($strategy === TranslationStrategy::JSON) {
-            return __($value);
-        }
-
-        // Default: keys strategy
-        $translationNamespace = Str::snake(class_basename(static::class));
-        $key = "enums.{$translationNamespace}.{$value}";
-
-        return __($key);
+        return new $collectionClass(static::cases());
     }
 
     /**
-     * Resolve the translation strategy for this enum.
-     *
-     * @return string The translation strategy ('keys' or 'json')
-     */
-    protected static function resolveTranslationStrategy(): string
-    {
-        $reflection = new ReflectionEnum(static::class);
-
-        $attributes = $reflection->getAttributes(TranslationStrategy::class);
-
-        if (empty($attributes)) {
-            return TranslationStrategy::KEYS;
-        }
-
-        /** @var TranslationStrategy $strategy */
-        $strategy = array_first($attributes)?->newInstance();
-
-        return $strategy->strategy;
-    }
-
-    /**
-     * Get the enum cases as a key-value array for select options.
-     *
-     * Returns a collection keyed by the enum value, with labels as values.
-     * Useful for populating HTML select dropdowns or similar UI components.
+     * Labels keyed by value, in declaration order.
      *
      * @return Collection<string|int, string>
      */
     public static function toSelectList(): Collection
     {
-        return static::collect()
-            ->sortBy('value', SORT_NATURAL)
-            ->keyBy('value')
-            ->map(fn (self $case): string => $case->getLabel());
+        return new Collection(static::cases())
+            ->mapWithKeys(fn (self $case): array => [enum_value($case) => $case->getLabel()]);
     }
 
     /**
-     * Check whether the given value equals this enum case.
-     *
-     * Accepts either an enum instance or a raw backing value for comparison.
-     * Uses loose comparison (==) to allow type coercion between string and int,
-     * consistent with PHP 8.5's BackedEnum::tryFrom() behavior.
-     *
-     * @param  self|string|int|null  $value  The value to compare against
-     * @return bool True if the values match, false otherwise
+     * A raw value matches a case when their string forms are identical, so 3
+     * and '3' are interchangeable while '3.0', ' 3' and '03' match nothing.
      */
-    public function is(self|string|int|null $value): bool
+    public static function wrap(self|string|int|null $value): ?static
     {
-        if (is_null($value)) {
-            return false;
+        if ($value === null) {
+            return null;
         }
 
         if ($value instanceof self) {
-            return $this->value === $value->value;
+            return $value;
         }
 
-        return $this->value == $value;
+        // tryFrom() throws on a non-numeric string for an int-backed enum and
+        // coerces numeric strings loosely ('1.0' becomes 1).
+        return array_find(
+            static::cases(),
+            fn (self $case): bool => (string) enum_value($case) === (string) $value,
+        );
     }
 
     /**
-     * Check whether the given value does not equal this enum case.
-     *
-     * @param  self|string|int|null  $value  The value to compare against
-     * @return bool True if the values do not match, false otherwise
+     * The translation chosen by #[TranslationStrategy]; a case with no
+     * translation under the Keys strategy falls back to its headlined name.
      */
+    public function getLabel(): string
+    {
+        $value = (string) enum_value($this);
+        $translatesValue = static::resolveAttribute(TranslationStrategy::class)?->strategy === Translation::Json;
+        $group = Str::snake(class_basename(static::class));
+
+        $key = $translatesValue ? $value : "enums.{$group}.{$value}";
+        $fallback = $translatesValue ? $value : Str::headline($this->name);
+        $label = __($key);
+
+        // __() returns an array when the key names a whole translation group.
+        if (!is_string($label)) {
+            return $fallback;
+        }
+
+        if ($label === $key) {
+            return $fallback;
+        }
+
+        return $label;
+    }
+
+    /**
+     * Raw values are matched as in wrap().
+     */
+    public function is(self|string|int|null $value): bool
+    {
+        return static::wrap($value) === $this;
+    }
+
     public function isNot(self|string|int|null $value): bool
     {
         return !$this->is($value);
     }
 
     /**
-     * Check whether this enum case exists within the given iterable.
-     *
-     * Accepts an array or Collection of enum instances or raw backing values.
-     *
-     * @param  iterable<self|string|int>  $haystack  The iterable to search within
-     * @return bool True if this enum case is found, false otherwise
+     * @param  iterable<self|string|int|null>  $haystack
      */
     public function isIn(iterable $haystack): bool
     {
-        foreach ($haystack as $item) {
-            if ($this->is($item)) {
+        foreach ($haystack as $value) {
+            if ($this->is($value)) {
                 return true;
             }
         }
@@ -158,10 +136,7 @@ trait Enhancement
     }
 
     /**
-     * Check whether this enum case does not exist within the given iterable.
-     *
-     * @param  iterable<self|string|int>  $haystack  The iterable to search within
-     * @return bool True if this enum case is not found, false otherwise
+     * @param  iterable<self|string|int|null>  $haystack
      */
     public function isNotIn(iterable $haystack): bool
     {
@@ -169,72 +144,21 @@ trait Enhancement
     }
 
     /**
-     * Wrap a raw value into an enum instance.
+     * @template TAttribute of object
      *
-     * If the value is already an enum instance, it is returned as-is.
-     * If it's a string or int, attempts to create the enum via tryFrom().
-     * Returns null if the value cannot be converted.
-     *
-     * @param  self|string|int|null  $value  The value to wrap
-     * @return static|null The enum instance, or null if conversion fails
+     * @param  class-string<TAttribute>  $attributeClass
+     * @return TAttribute|null
      */
-    public static function wrap(self|string|int|null $value): ?static
+    private static function resolveAttribute(string $attributeClass): ?object
     {
-        if (is_null($value)) {
-            return null;
+        static $resolved = [];
+
+        if (!array_key_exists($attributeClass, $resolved)) {
+            $resolved[$attributeClass] = array_first(
+                new ReflectionEnum(static::class)->getAttributes($attributeClass)
+            )?->newInstance();
         }
 
-        if ($value instanceof self) {
-            return $value;
-        }
-
-        return static::tryFrom($value);
-    }
-
-    /**
-     * Collect all enum cases into a collection.
-     *
-     * Uses the collection class specified by the #[CollectedBy] attribute,
-     * or falls back to Laravel's Collection.
-     *
-     * Note: When using #[CollectedBy], the actual return type will be the specified
-     * custom collection class (which must extend Collection).
-     *
-     * @return Collection<int, static> The collection of enum cases
-     */
-    public static function collect(): Collection
-    {
-        $cases = static::cases();
-
-        $collectionClass = static::resolveCollectionClass();
-
-        if ($collectionClass !== null) {
-            return new $collectionClass($cases);
-        }
-
-        return collect($cases);
-    }
-
-    /**
-     * Resolve the collection class to use for this enum.
-     *
-     * Checks for the #[CollectedBy] attribute on the enum class.
-     *
-     * @return class-string<Collection>|null The collection class name, or null to use default
-     */
-    protected static function resolveCollectionClass(): ?string
-    {
-        $reflection = new ReflectionEnum(static::class);
-
-        $attributes = $reflection->getAttributes(CollectedBy::class);
-
-        if (empty($attributes)) {
-            return null;
-        }
-
-        /** @var CollectedBy $collectedBy */
-        $collectedBy = array_first($attributes)?->newInstance();
-
-        return $collectedBy->collectionClass;
+        return $resolved[$attributeClass];
     }
 }

@@ -1,46 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
 namespace TimeZHero\EnhancedEnums\Enums\Attributes;
 
 use Attribute;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
-/**
- * Specifies a custom collection class to use when collecting enum cases.
- *
- * The collection class must extend Illuminate\Support\Collection.
- *
- * @example
- * ```php
- * #[CollectedBy(MyCustomCollection::class)]
- * enum Status: string
- * {
- *     use Enhancement;
- *
- *     case Active = 'active';
- *     case Inactive = 'inactive';
- * }
- * ```
- */
 #[Attribute(Attribute::TARGET_CLASS)]
-final class CollectedBy
+final readonly class CollectedBy
 {
     /**
-     * @param  class-string<\Illuminate\Support\Collection>  $collectionClass  The collection class (must extend Collection).
+     * @param  class-string<Collection>  $collectionClass
      *
-     * @throws InvalidArgumentException If the collection class does not extend Collection.
+     * @throws InvalidArgumentException
      */
     public function __construct(
-        public readonly string $collectionClass,
+        public string $collectionClass,
     ) {
         if (!is_a($collectionClass, Collection::class, true)) {
             throw new InvalidArgumentException(
-                sprintf(
-                    'The collection class [%s] must extend %s.',
-                    $collectionClass,
-                    Collection::class,
-                )
+                "The collection class [{$collectionClass}] must extend ".Collection::class.'.'
             );
         }
     }
